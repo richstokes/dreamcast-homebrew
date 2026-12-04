@@ -55,6 +55,14 @@ void r_frame_end(void);
 /* Screen rows [y0, y1) for the next r_set_camera (full screen: 0, 480). */
 void r_set_viewport(float y0, float y1);
 void r_set_camera(const Camera *cam);
+/* Squeeze the picture horizontally by squeeze (0.75 for 16:9 in 4:3) for a
+   display that stretches it back out. The 3D view widens to match; 2D is
+   squeezed towards the centre so it keeps its shape, except quads covering
+   the full width. 1 (the default) is square pixels. */
+void r_set_anamorphic(float squeeze);
+/* A screen x from r_project, as a 2D x to draw at (the same unless
+   anamorphic). */
+float r_screen_to_2d(float sx);
 void r_load_vp(void);
 /* Load view-projection * m (column-major 4x4) into XMTRX. */
 void r_load_model(const float *m);

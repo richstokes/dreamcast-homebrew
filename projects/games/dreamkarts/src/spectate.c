@@ -782,6 +782,7 @@ static void name_tags(void) {
         float sx, sy, iw;
         if(!r_project(vadd(k->pos, v3(0, 2.0f, 0)), &sx, &sy, &iw)) continue;
         if(sx < 10 || sx > 630 || sy < 30 || sy > 470) continue;
+        sx = r_screen_to_2d(sx);
         hud_text(sx, sy - 18, 0.36f, ALIGN_CENTER, color_lerp(k->ui_color | 0xff000000, 0xffffffff, 0.35f),
                  k->name ? k->name : "?");
     }

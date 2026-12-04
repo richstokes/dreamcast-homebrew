@@ -33,6 +33,7 @@
 #include "gp.h"
 #include "engine/prof.h"
 #include "engine/frame.h"
+#include "engine/iosapp.h"
 #include "version.h"
 #include "perfhud.h"
 #include "autotest.h"
@@ -60,11 +61,6 @@ static bool split_screen(void) {
 enum { PH_UPD, PH_WORLD, PH_KARTS, PH_PT, PH_TR, PH_COUNT };
 
 static void update_places(void);
-
-bool dk_on_ios(void) {
-    uint64_t id = syscall_sysinfo_id();
-    return memcmp((uint8_t *)&id + 2, "DKiOS\1", 6) == 0;
-}
 
 /* ------------------------------------------------------------------ */
 
@@ -1101,8 +1097,9 @@ int main(int argc, char **argv) {
 #endif
     printf("DreamKarts boot: %lu ms\n", (unsigned long)((timer_us_gettime64() - boot_t0) / 1000));
 
-    game.ios = dk_on_ios();
+    game.ios = iosapp_running();
     if(game.ios) printf("DreamKarts: running in the iOS app\n");
+    iosapp_widescreen();
     online_init();
     game.cc = CC_100;
     game.setup_laps = game.laps = DEFAULT_LAPS;

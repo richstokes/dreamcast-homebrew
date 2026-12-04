@@ -827,6 +827,7 @@ void online_draw_hud(void) {
         if(sx < -40 || sx > 680 || sy < -20 || sy > 500) continue;
         float sc = clampf(0.62f - dist * 0.002f, 0.38f, 0.62f);
         float w = text_width(hud_font(), p->name, sc);
+        sx = r_screen_to_2d(sx);
         hud_text_c(sx, sy, sc, ALIGN_CENTER, color_alpha(0xfff8f0dc, a), p->name);
         if(p->flags & NPF_SUMMIT) hud_trophy(sx + w * 0.5f + TROPHY_GAP + 0.6f * 30 * sc, sy, 30 * sc, a);
     }

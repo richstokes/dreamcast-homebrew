@@ -2946,7 +2946,8 @@ void world_draw_flare(void) {
     if(k <= 0.01f) return;
     /* A wash over the screen when looking into the sun. */
     r_hdr(h_glow_add);
-    r_quad2d(sx - 260, sy - 260, sx + 260, sy + 260, 0, 0, 1, 1, color_alpha(0xffffe8c0, 0.35f * k), 30.0f);
+    float wx = r_screen_to_2d(sx);
+    r_quad2d(wx - 260, sy - 260, wx + 260, sy + 260, 0, 0, 1, 1, color_alpha(0xffffe8c0, 0.35f * k), 30.0f);
     /* The ring texture's left half is a disc, its right a hexagon. */
     static const SkyGhost ghosts[] = {
         {0.32f, 26.0f, 0xffffc890, 0, 0.5f}, {0.55f, 14.0f, 0xff9fe0d0, 0.5f, 1}, {0.78f, 40.0f, 0xffffb0c8, 0, 0.5f},

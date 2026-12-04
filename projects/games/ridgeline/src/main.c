@@ -22,6 +22,7 @@
 #include "version.h"
 #include "engine/prof.h"
 #include "engine/frame.h"
+#include "engine/iosapp.h"
 #include "engine/ui.h"
 #include "birds.h"
 #include "tod.h"
@@ -502,6 +503,7 @@ int main(int argc, char **argv) {
     uint64_t boot_t0 = timer_us_gettime64();
     input_init();
     render_init();
+    iosapp_widescreen();
     /* Sounds first: KOS copies each through a scratch buffer on the way to
        the AICA, and by the end of this list the heap has no room for one.
        (The loaded area's grid then unpacks into the room they came from.) */

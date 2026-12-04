@@ -64,6 +64,7 @@ bool sky_sun_screen(V3 sun_dir, float dist, float *sx, float *sy) {
 }
 
 void sky_flare(float sx, float sy, const pvr_poly_hdr_t *hdr, const SkyGhost *g, int n, float alpha, float z) {
+    sx = r_screen_to_2d(sx);
     float dx = 320.0f - sx, dy = 240.0f - sy;
     r_hdr(hdr);
     for(int i = 0; i < n; i++) {

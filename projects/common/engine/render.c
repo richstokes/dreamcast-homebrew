@@ -40,6 +40,9 @@ typedef struct { float x, y, w, u, v; uint32_t c, o; } CV;
 
 static shz_mat4x4_t vp __attribute__((aligned(32)));
 static float cam_f, cam_tx, cam_ty;
+/* Horizontal pixels per unit of depth: cam_f, or less for an anamorphic
+   picture (r_set_anamorphic). */
+static float cam_fx, hsqueeze = 1.0f;
 /* Viewport: full screen, or one half of a two-player split. Views are
    whole 32-pixel tile rows so the PVR's user tile clip trims them for free;
    every polygon header opts in to that clip. */
@@ -407,14 +410,15 @@ static float plane_g[4];
 void r_set_camera(const Camera *c) {
     r_cam = *c;
     cam_f = 320.0f / tanf(c->fov * 0.5f);
-    cam_tx = 320.0f / cam_f;
+    cam_fx = cam_f * hsqueeze;
+    cam_tx = 320.0f / cam_fx;
     cam_ty = (view_y1 - view_y0) * 0.5f / cam_f;
     V3 r = c->right, u = c->up, f = c->fwd, e = c->pos;
     float re = vdot(r, e), ue = vdot(u, e), fe = vdot(f, e);
-    float F = cam_f, CX = view_cx, CY = view_cy;
+    float F = cam_f, FX = cam_fx, CX = view_cx, CY = view_cy;
     /* Rows of P*V, stored column-major. */
     float row[4][4] = {
-        {F * r.x + CX * f.x, F * r.y + CX * f.y, F * r.z + CX * f.z, -(F * re + CX * fe)},
+        {FX * r.x + CX * f.x, FX * r.y + CX * f.y, FX * r.z + CX * f.z, -(FX * re + CX * fe)},
         {-F * u.x + CY * f.x, -F * u.y + CY * f.y, -F * u.z + CY * f.z, -(-F * ue + CY * fe)},
         {f.x, f.y, f.z, -fe},
         {f.x, f.y, f.z, -fe}
@@ -422,8 +426,8 @@ void r_set_camera(const Camera *c) {
     for(int col = 0; col < 4; col++)
         for(int rr = 0; rr < 4; rr++)
             vp.elem[col * 4 + rr] = row[rr][col];
-    plane_g[0] = sqrtf(F * F + CX * CX);
-    plane_g[1] = sqrtf(F * F + (640.0f - CX) * (640.0f - CX));
+    plane_g[0] = sqrtf(FX * FX + CX * CX);
+    plane_g[1] = sqrtf(FX * FX + (640.0f - CX) * (640.0f - CX));
     plane_g[2] = sqrtf(F * F + (CY - view_y0) * (CY - view_y0));
     plane_g[3] = sqrtf(F * F + (view_y1 - CY) * (view_y1 - CY));
 }
@@ -448,6 +452,10 @@ bool r_sphere_visible(V3 c, float radius) {
     return true;
 }
 
+void r_set_anamorphic(float squeeze) {
+    hsqueeze = squeeze;
+}
+
 void r_frustum_slopes(float *tx, float *ty) {
     *tx = cam_tx;
     *ty = cam_ty;
@@ -462,7 +470,7 @@ bool r_project(V3 p, float *sx, float *sy, float *inv_w) {
     float z = vdot(d, r_cam.fwd);
     if(z < NEAR_W) return false;
     float inv = 1.0f / z;
-    *sx = view_cx + vdot(d, r_cam.right) * cam_f * inv;
+    *sx = view_cx + vdot(d, r_cam.right) * cam_fx * inv;
     *sy = view_cy - vdot(d, r_cam.up) * cam_f * inv;
     *inv_w = inv;
     return true;
@@ -784,8 +792,8 @@ void r_strip_spec(const RV *v, const uint32_t *spec, int n) {
    against: SPHERE_OUT if wholly outside one of them, SPHERE_IN if wholly
    inside all five, else SPHERE_CROSS. The planes are those of the
    outcodes in view space (x right, y up, z forward):
-     X >= 0           F x + CX z
-     X <= 640 W       (640 - CX) z - F x
+     X >= 0           FX x + CX z
+     X <= 640 W       (640 - CX) z - FX x
      Y >= y0 W        -F y + (CY - y0) z
      Y <= y1 W        F y + (y1 - CY) z
      W >= near        z - near
@@ -804,9 +812,9 @@ enum { SPHERE_IN, SPHERE_OUT, SPHERE_CROSS,
 static int sphere_class(V3 c, float radius) {
     V3 d = vsub(c, r_cam.pos);
     float x = vdot(d, r_cam.right), y = vdot(d, r_cam.up), z = vdot(d, r_cam.fwd);
-    float F = cam_f;
+    float F = cam_f, FX = cam_fx;
     float mag = fabsf(x) + fabsf(y) + fabsf(z) + radius;
-    float v[5] = {F * x + view_cx * z, (640.0f - view_cx) * z - F * x, -F * y + (view_cy - view_y0) * z,
+    float v[5] = {FX * x + view_cx * z, (640.0f - view_cx) * z - FX * x, -F * y + (view_cy - view_y0) * z,
                   F * y + (view_y1 - view_cy) * z, z - NEAR_W};
     bool inside = true;
 #ifdef ENG_CROSS_EMIT
@@ -1073,6 +1081,8 @@ void r_billboard(V3 c, float w, float h, float rot, float u0, float v0, float u1
         bx = -by * sc.sin;
         by *= sc.cos;
     }
+    ax *= hsqueeze;
+    bx *= hsqueeze;
     float ex = fabsf(ax) + fabsf(bx), ey = fabsf(ay) + fabsf(by);
     if(sx + ex < 0 || sx - ex > 640.0f || sy + ey < view_y0 || sy - ey > view_y1) {
         PROF_COUNT(PN_SCULL, 1);
@@ -1152,7 +1162,7 @@ void r_streak_ex(V3 a, V3 b, float width_a, float width_b, uint32_t col_a, uint3
         len = 1;
     }
     float wa = clampf(width_a * cam_f * aw, 0.8f, 40.0f), wb = clampf(width_b * cam_f * bw, 0.6f, 40.0f);
-    float nx = -dy / len, ny = dx / len;
+    float nx = -dy / len * hsqueeze, ny = dx / len;
     flush_hdr();
     const float xs[4] = {ax + nx * wa, ax - nx * wa, bx + nx * wb, bx - nx * wb};
     const float ys[4] = {ay + ny * wa, ay - ny * wa, by + ny * wb, by - ny * wb};
@@ -1177,8 +1187,27 @@ void r_streak(V3 a, V3 b, float width, uint32_t col_a, uint32_t col_b) {
     r_streak_ex(a, b, width, width, col_a, col_b, 0.5f, 0.5f);
 }
 
+/* 2D in an anamorphic picture: squeezed towards the centre by the same
+   amount as the 3D, so it keeps its shape once the display stretches it
+   back out. Quads that cover the full width (backdrops, fades, banners)
+   stay full width. */
+static inline float x2d(float x) {
+    return hsqueeze == 1.0f ? x : 320.0f + (x - 320.0f) * hsqueeze;
+}
+
+static inline void squeeze_span(float *x0, float *x1) {
+    if(hsqueeze == 1.0f || (fminf(*x0, *x1) <= 0.0f && fmaxf(*x0, *x1) >= 640.0f)) return;
+    *x0 = x2d(*x0);
+    *x1 = x2d(*x1);
+}
+
+float r_screen_to_2d(float sx) {
+    return hsqueeze == 1.0f ? sx : 320.0f + (sx - 320.0f) / hsqueeze;
+}
+
 void r_quad2d(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
               uint32_t col, float z) {
+    squeeze_span(&x0, &x1);
     flush_hdr();
     emit2d(x0, y0, z, u0, v0, col, PVR_CMD_VERTEX);
     emit2d(x1, y0, z, u1, v0, col, PVR_CMD_VERTEX);
@@ -1188,6 +1217,7 @@ void r_quad2d(float x0, float y0, float x1, float y1, float u0, float v0, float 
 }
 
 void r_quad2d_grad(float x0, float y0, float x1, float y1, uint32_t top, uint32_t bottom, float z) {
+    squeeze_span(&x0, &x1);
     flush_hdr();
     emit2d(x0, y0, z, 0, 0, top, PVR_CMD_VERTEX);
     emit2d(x1, y0, z, 1, 0, top, PVR_CMD_VERTEX);
@@ -1199,16 +1229,16 @@ void r_quad2d_grad(float x0, float y0, float x1, float y1, uint32_t top, uint32_
 void r_tri2d(float x0, float y0, float x1, float y1, float x2, float y2,
              uint32_t c0, uint32_t c1, uint32_t c2, float z) {
     flush_hdr();
-    emit2d(x0, y0, z, 0, 0, c0, PVR_CMD_VERTEX);
-    emit2d(x1, y1, z, 1, 0, c1, PVR_CMD_VERTEX);
-    emit2d(x2, y2, z, 0, 1, c2, PVR_CMD_VERTEX_EOL);
+    emit2d(x2d(x0), y0, z, 0, 0, c0, PVR_CMD_VERTEX);
+    emit2d(x2d(x1), y1, z, 1, 0, c1, PVR_CMD_VERTEX);
+    emit2d(x2d(x2), y2, z, 0, 1, c2, PVR_CMD_VERTEX_EOL);
     rstats.tris++;
 }
 
 void r_quad2d_pts(const float *xy, const float *uv, const uint32_t *col, float z) {
     flush_hdr();
     for(int i = 0; i < 4; i++)
-        emit2d(xy[i * 2], xy[i * 2 + 1], z, uv[i * 2], uv[i * 2 + 1], col[i],
+        emit2d(x2d(xy[i * 2]), xy[i * 2 + 1], z, uv[i * 2], uv[i * 2 + 1], col[i],
                i == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX);
     rstats.tris += 2;
 }

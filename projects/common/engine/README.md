@@ -16,6 +16,7 @@ Kaiju Lunch Break build on it, so a fix or speed-up here reaches all three.
 | `sfx.h`, `sfx.c` | Effect bank in AICA RAM, one-shots, looping voices on reserved channels, pan and distance of a sound for the listener | DreamKarts, Ridgeline, Kaiju Lunch Break |
 | `text.h`, `text.c` | Bitmap text from a font atlas | DreamKarts, Ridgeline, Kaiju Lunch Break |
 | `sky.h`, `sky.c` | Gradient sky dome about the camera, lens flare ghosts | DreamKarts, Ridgeline, Kaiju Lunch Break |
+| `iosapp.h` | The iOS app: whether the game is running in it, and drawing anamorphic for the widescreen it stretches out (all inline) | DreamKarts, Ridgeline |
 | `bird.h` | A low-poly flapping bird for scenery life, held in the drawing file (`ENG_BIRD_IMPL`) so it inlines as before | DreamKarts, Ridgeline |
 | `qa.h`, `qa.c` | Test builds: the shot line for `tools/capture.py`, a log window's frame statistics | DreamKarts, Ridgeline, Kaiju Lunch Break |
 | `ui.h`, `ui.c` | Menu chrome: panels, heading plaques, selection pills, controller button glyphs, hints, keys, dots; colours from the game's theme | DreamKarts, Ridgeline, Kaiju Lunch Break |
