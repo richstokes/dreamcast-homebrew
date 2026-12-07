@@ -17,6 +17,8 @@ to fill in for every way up, and in each area one extreme trail for when
 the rest has got easy. Two trucks come with the game; the other six are
 earned out there.
 
+Also on iPhone and iPad: [Ridgeline Off-Road on the App Store](https://apps.apple.com/us/app/ridgeline-off-road/id6837622384).
+
 - Eight vehicles, four liveries each: CASCADE 84, an early-80s pickup (2.4 L
   four, no traction control); KESTREL, a modern two-door 4x4 (twin-turbo V6,
   35 inch tyres, traction control, off when the lockers are in); BOBCAT, a

@@ -10,6 +10,8 @@ counter-steer, watch the sparks turn blue, orange and purple, then let go
 for a mini-turbo. You drive a cute little character against five CPU rivals, a friend in
 split screen, or up to five other Dreamcasts online.
 
+Also on iPhone and iPad: [DreamKarts on the App Store](https://apps.apple.com/us/app/dreamkarts/id6830906523).
+
 Nine courses:
 
 - Emerald Beach: a beach oval with a boardwalk straight over the sea and dash panels; the tide washes over the outside of turn 1, and gulls lift off as you pass
