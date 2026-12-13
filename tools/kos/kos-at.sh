@@ -12,7 +12,8 @@
 # time. Trees are worktrees of one partial clone of upstream under KOS_AT_DIR
 # (default ~/.local/share/dreamcast/kos-at), named <sha7> or <sha7>-patched,
 # so a second run on the same commit only rebuilds what changed. Each gets an
-# environ.sh from its own sample with the installed toolchain and kos-ports.
+# environ.sh from its own sample with the installed toolchain, and a link to
+# the installed SDK's sysroot for its kos-ports libraries.
 # The command mode also exports KOS_AT_NAME, the tree's name,
 # which KOS_Test uses to keep that build's objects and ELF apart.
 #
@@ -92,13 +93,21 @@ elif [[ -n "$(git -C "${tree}" status --porcelain --untracked-files=no)" ]]; the
 fi
 
 # That commit's own sample (the env layout moves between versions), with the
-# installed toolchain and kos-ports.
+# installed toolchain.
 sed -e "s|^export KOS_BASE=.*|export KOS_BASE=\"${tree}\"|" \
     -e "s|^export KOS_PORTS=.*|export KOS_PORTS=\"${ports}\"|" \
     -e "s|^export KOS_CC_BASE=.*|export KOS_CC_BASE=\"${KOS_CC_BASE}\"|" \
     -e "s|^export DC_ARM_BASE=.*|export DC_ARM_BASE=\"${DC_ARM_BASE}\"|" \
     -e "s|^export DC_TOOLS_BASE=.*|export DC_TOOLS_BASE=\"${DC_TOOLS_BASE}\"|" \
     "${tree}/doc/environ.sh.sample" > "${tree}/environ.sh"
+
+# kos-ports installs into a KOS tree's own sysroot (from KOS 88e9a589), so
+# share the installed SDK's ports with a link. Don't run the tree's top-level
+# "make clean": it deletes the sysroot, through the link.
+if grep -q KOS_SYSROOT "${tree}/env/environ_base.sh" 2>/dev/null &&
+   [[ -d "${KOS_BASE}/sysroot" && ! -e "${tree}/sysroot" ]]; then
+    ln -s "${KOS_BASE}/sysroot" "${tree}/sysroot"
+fi
 
 # Rebuilt when the commit or its patches change; make only redoes what did.
 state="${commit} $(git -C "${tree}" diff HEAD | git hash-object --stdin)"

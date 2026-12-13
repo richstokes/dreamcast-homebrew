@@ -50,7 +50,7 @@ Every project builds with [KallistiOS](https://kos-docs.dreamcast.wiki/)
 (KOS), the open-source Dreamcast SDK, and runs in the
 [Flycast](https://github.com/flyinghead/flycast) emulator. I build on macOS;
 CI builds the same projects on Linux. Known-working baseline: KOS 2.3.0 master
-`6b1248c`, kos-ports `715dc22`, GCC 15.2.0, and Flycast master `628bd3d` with
+`60229d9`, kos-ports `89f40cb`, GCC 15.2.0, and Flycast master `628bd3d` with
 [these patches](tools/flycast/README.md).
 
 ### One-time setup
@@ -67,9 +67,9 @@ else (its own default is `/opt/toolchains/dc`), export
    git clone https://github.com/richstokes/dreamcast-homebrew.git
    DC="$HOME/.local/share/dreamcast"
    git clone https://github.com/KallistiOS/KallistiOS.git "$DC/kos"
-   git -C "$DC/kos" checkout 6b1248c
+   git -C "$DC/kos" checkout 60229d9
    git clone https://github.com/KallistiOS/kos-ports.git "$DC/kos-ports"
-   git -C "$DC/kos-ports" checkout 715dc22
+   git -C "$DC/kos-ports" checkout 89f40cb
    ```
 
 2. Build the SH-4 cross compiler with kos-chain, KOS's toolchain builder.
@@ -109,7 +109,7 @@ else (its own default is `/opt/toolchains/dc`), export
    libraries, which need `cmake` to build:
 
    ```sh
-   for port in zlib mbedtls curl stb_image; do make -C "$KOS_PORTS/$port" install; done
+   make -C "$KOS_PORTS" zlib mbedtls curl stb_image
    ```
 
 6. Flycast. On macOS, `tools/flycast/build-macos.sh` builds the patched

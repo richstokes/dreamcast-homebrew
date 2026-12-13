@@ -14,14 +14,21 @@ diff --git a/mbedtls/files/mbedtls_config.h b/mbedtls/files/mbedtls_config.h
 diff --git a/stb_image/files/KOSMakefile.mk b/stb_image/files/KOSMakefile.mk
 --- a/stb_image/files/KOSMakefile.mk
 +++ b/stb_image/files/KOSMakefile.mk
-@@ -1,2 +1,10 @@
- TARGET = libstb_image.a
+@@ -4,3 +4,7 @@ OBJS = stb_image.o
+ include ${KOS_PORTS}/lib.mk
+ 
+ $(OBJS): CPPFLAGS += -Iinclude
 +
 +# stb_image is C-compatible; compile it as C on toolchains built without G++.
-+# The rule sits up here, where both the old and the reworked kos-ports have
-+# the same lines, so clear the default goal it would otherwise become.
 +stb_image.o: stb_image.cpp
 +	$(KOS_CC) -x c $(KOS_CFLAGS) -c $< -o $@
-+.DEFAULT_GOAL :=
-+
- OBJS = stb_image.o
+diff --git a/stb_image/recipe.mk b/stb_image/recipe.mk
+--- a/stb_image/recipe.mk
++++ b/stb_image/recipe.mk
+@@ -12,4 +12,5 @@ stb_image_TARGET          = libstb_image.a
+ stb_image_INSTALLED_HDRS  = stb_image.h
+ stb_image_HDR_INSTDIR     = stb_image
+ 
+-stb_image_UNPACK_CMD = install -m 0644 -D -t ${KOS_PORTS}/stb_image/build-${KOS_ARCH}/${stb_image_PORTVERSION}/stb_image-${stb_image_PORTVERSION}
++# install -D -t is GNU only; a hard link into the build directory works on macOS too.
++stb_image_UNPACK_CMD = ln -f

@@ -89,5 +89,5 @@ for entry in "${pending[@]}"; do
     git -C "${entry%%|*}" apply "${entry#*|}"
     echo "Applied ${entry##*/}"
 done
-echo "Now rebuild: make -C \"${kos_base}\", and reinstall the kos-ports packages"
+echo "Now rebuild: make -C \"${kos_base}\", and rebuild the kos-ports packages"
 echo "a kos-ports patch touched (see tools/kos/README.md). Then relink projects."

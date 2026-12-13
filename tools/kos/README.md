@@ -13,12 +13,11 @@ make -C "$KOS_BASE"                  # rebuild KOS, then relink projects
 The script reads `$KOS_BASE` and `$KOS_PORTS` (sourcing the installed
 `environ.sh` when they are unset), or takes both trees as arguments. It skips
 patches that are already in, and changes nothing if one matches neither way.
-After the kos-ports patch, reinstall the ports it touches:
+After the kos-ports patch, rebuild the ports it touches (they install into
+`$KOS_BASE/sysroot`):
 
 ```sh
-make -C "$KOS_PORTS/mbedtls" force-install
-make -C "$KOS_PORTS/curl" install
-make -C "$KOS_PORTS/stb_image" install
+make -C "$KOS_PORTS" rebuild-mbedtls rebuild-curl rebuild-stb_image
 ```
 
 | Patch | Fixes | Upstream |
@@ -28,11 +27,14 @@ make -C "$KOS_PORTS/stb_image" install
 | `kos/kos-maple-timeout-dequeue.patch` | A VMU (or SIP, Dreameye, reset) command that timed out left its frame on the maple queue, so the next use of that device asserted `!frame->queued` and the console aborted; a write timing out before its frame was sent counted as done | Not filed yet |
 | `kos/kos-ppp-lifecycle.patch` | `ppp_shutdown` left its receive thread running into the freed modem buffers, and `net_init` set up no sockets without an Ethernet adapter; a modem send could also spin forever. Every dial-up project needs it | Issues [#1570](https://github.com/KallistiOS/KallistiOS/issues/1570) (shutdown) and [#1571](https://github.com/KallistiOS/KallistiOS/issues/1571) (`net_init`); no PR yet |
 | `kos/kos-tcp-upload-window.patch` | Send-window bugs: a shrinking peer window wrapped unsigned maths, retransmits moved SND.NXT backwards, and pure window updates were dropped | Not filed: needs a standalone repro first |
-| `kos-ports/kos-ports-kos23.patch` | mbedTLS had its platform entropy source disabled though KOS 2.3 has `/dev/urandom`; stb_image only built with G++ | Not filed |
+| `kos-ports/kos-ports-kos23.patch` | mbedTLS had its platform entropy source disabled though KOS 2.3 has `/dev/urandom`; stb_image only built with G++, and unpacked with GNU `install` | Not filed |
 
-One more upstream fix has no patch here, because `projects/common/vmusave.h`
-works around it: `vmufs_write` padding from past the buffer (issue
-[#1568](https://github.com/KallistiOS/KallistiOS/issues/1568), PR [#1574](https://github.com/KallistiOS/KallistiOS/pull/1574)). fs_vmu's packaged-file sizes (issue [#1569](https://github.com/KallistiOS/KallistiOS/issues/1569), PR [#1575](https://github.com/KallistiOS/KallistiOS/pull/1575)) are fixed upstream from `6b1248c`.
+`projects/common/vmusave.h` still pads saves itself, from when `vmufs_write`
+padded from past the buffer; upstream fixed that
+([#1574](https://github.com/KallistiOS/KallistiOS/pull/1574)) from `d335eed2`,
+fs_vmu's packaged-file sizes ([#1575](https://github.com/KallistiOS/KallistiOS/pull/1575))
+from `6b1248c`, and the swapped channels in `snd_pcm16_split`
+([#1557](https://github.com/KallistiOS/KallistiOS/issues/1557)) from `846b1d22`.
 
 Patches apply in name order. Drop one once the pinned SDK has its fix; the
 keyboard attach, TCP orphan reset and TCP poll-lock fixes went upstream
@@ -56,7 +58,9 @@ tools/kos/kos-at.sh pr/1576 -- make -C projects/apps/kos-test auto-flycast
 Trees live in `~/.local/share/dreamcast/kos-at/<sha7>` (or `<sha7>-patched`),
 as worktrees of one partial clone of upstream, and are reused: a first build
 takes about 10 s, a rerun well under a second. Each gets an `environ.sh` from
-that commit's own sample with the installed toolchain and kos-ports. Only the
+that commit's own sample with the installed toolchain, and shares the
+installed SDK's `sysroot` (its kos-ports libraries) unless the commit predates
+KOS keeping ports there. Only the
 kernel, addons, `bin2c` and `genromfs` are built: the other host utils want
 libpng and libjpeg on the Mac. To drop one, `rm -rf` it, then
 `git -C ~/.local/share/dreamcast/kos-at/kos.git worktree prune`.
@@ -67,7 +71,7 @@ KOS_Test takes it as `make <target> KOS=<ref>` (`KOS_PATCHED=1` for
 ## Moving the pin
 
 CI builds against the KallistiOS commit in `.github/workflows/release.yml`
-(`KOS_COMMIT`), currently master `6b1248c`. The weekly
+(`KOS_COMMIT`), currently master `60229d9`. The weekly
 [KOS canary](../../.github/workflows/kos-canary.yml) builds every project
 against the newest master with these patches and fails when one has gone
 upstream (drop it), no longer applies, or a build breaks; its summary says
@@ -78,16 +82,14 @@ git -C "$KOS_BASE" checkout -- . && git -C "$KOS_BASE" fetch origin
 git -C "$KOS_BASE" checkout --detach <commit>
 tools/kos/apply-patches.sh                     # after deleting patches now upstream
 make -C "$KOS_BASE/kernel" clean all && make -C "$KOS_BASE/addons" clean all
-make -C "$KOS_PORTS/zlib" force-install        # and mbedtls, curl, stb_image
+git -C "$KOS_PORTS" checkout -- . && git -C "$KOS_PORTS" fetch origin
+git -C "$KOS_PORTS" checkout --detach <commit> # KOS_PORTS_COMMIT; then apply-patches.sh again
+make -C "$KOS_PORTS" rebuild-zlib rebuild-mbedtls rebuild-curl rebuild-stb_image
 ```
 
-The next move changes how ports install. KallistiOS from `88e9a589` needs
-the reworked kos-ports (`cb80771` on), and the pinned KOS can't use it, so
-both pins move together. Ports then build from the top of the tree (`make -C
-"$KOS_PORTS" zlib mbedtls curl stb_image`) and install into
-`$KOS_BASE/sysroot` in place of each port's `inst/`. The canary already builds
-that way; `.github/scripts/build-sdk-in-container.sh` handles both layouts
-and can lose the old one afterwards, as can the root README's setup steps.
+KOS and kos-ports move together: since KOS `88e9a589` and kos-ports `cb80771`
+the ports build from one top-level Makefile and install into
+`$KOS_BASE/sysroot`, and neither side works with the other's older layout.
 
 Compare `environ.sh` with the new `doc/environ.sh.sample` first: upstream
 moved `environ_base.sh` to `env/` and added `KOS_TOOLCHAIN` for `e7ab1a2`.

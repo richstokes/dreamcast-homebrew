@@ -176,8 +176,7 @@ runs never touch your real VMUs.
 - The filesystem benchmarks read a 512 KB romdisk that `tools/make_romdisk.py` makes at build time
 - The GD-ROM benchmarks measure the drive or GDEMU, whichever is fitted, and skip with no disc; on GDEMU with openMenu the data track is only 41 sectors
 - VMU timings follow the 60 Hz maple poll, so each one is the median of single operations
-- The `vmufs_write` padding check fails on KOS 2.3 until #1574 is merged: the repo works around it in `vmusave.h` rather than patching KOS
-- The `pcm16 split` check fails on KOS 2.3 until #1557 is merged: `snd_pcm16_split()` swaps left and right, so 16-bit stereo streams from 32-byte aligned buffers play swapped. The sound RAM split is fine
+- The `vmufs_write` padding and `pcm16 split` checks fail on KOS older than `d335eed2` and `846b1d22` (#1574, #1557); the pinned SDK has both fixes
 - On the console a VMU drops off the bus for ~80-90 ms after a burst of flash writes (both SDKs), then re-attaches; the VMU test waits for it and says how long it was gone
 - The maple DMA check skips in Flycast, which has no cache to leave stale lines; on the console it runs 60 block reads with the operand cache flushed at six points during each reply's DMA
 

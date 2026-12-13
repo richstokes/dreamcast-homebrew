@@ -35,35 +35,10 @@ make -C "$kos_base" -j"$jobs"
 
 # Dreamcast Browser, DCVMU, and PICO-8 Player use kos-ports dependencies. Building
 # them here also proves the checked-in compatibility patch still applies.
-if [ -f "$kos_ports/lib.mk" ]; then
-    # kos-ports after its build-system rework (cb80771, needs a KallistiOS
-    # from 88e9a589 on): one top-level Makefile with a recipe per port, which
-    # installs into KOS's sysroot. The KOS canary takes this path; the pinned
-    # SDK takes the other until the pins move.
-    make -C "$kos_ports" zlib mbedtls curl stb_image
-    for port in zlib mbedtls curl stb_image; do
-        rm -rf "$kos_ports/$port"/build-*
-    done
-    exit 0
-fi
-
-# The zlib port still uses plain HTTP. GitHub Actions has intermittently
-# received a small HTML response from that endpoint with a successful HTTP
-# status, which only fails later at kos-ports' distfile validation. The
-# upstream zlib GitHub release hosts the byte-identical archive; distinfo keeps
-# enforcing its pinned SHA-256 and size after this download-site override.
-# The release tag follows the port's version, so a zlib bump in kos-ports
-# (master moved 1.3.2 -> 1.4) needs no change here.
-zlib_version=$(sed -n 's/^PORTVERSION *= *//p' "$kos_ports/zlib/Makefile")
-make -C "$kos_ports/zlib" \
-    DOWNLOAD_SITE="https://github.com/madler/zlib/releases/download/v$zlib_version" \
-    install
-make -C "$kos_ports/mbedtls" force-install
-make -C "$kos_ports/curl" install
-make -C "$kos_ports/stb_image" install
-
-# Installed ports link to their inst/ directories. The unpacked sources and
-# objects (~350 MB) are not needed after that, so keep them out of the cache.
+# kos-ports installs them into KOS's sysroot ($KOS_BASE/sysroot), so its own
+# build directories (~350 MB) are not needed afterwards; keep them out of the
+# cache.
+make -C "$kos_ports" zlib mbedtls curl stb_image
 for port in zlib mbedtls curl stb_image; do
-    rm -rf "$kos_ports/$port/build" "$kos_ports/$port/dist"
+    rm -rf "$kos_ports/$port"/build-*
 done
