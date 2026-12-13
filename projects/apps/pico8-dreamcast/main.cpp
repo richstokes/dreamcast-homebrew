@@ -227,8 +227,16 @@ static void* player_thread(void*) {
 
 int main(int, char**) {
     // The PNG decoder / C++ parser need more than KOS's default worker stack.
+    // A static stack at a fixed operand cache offset: the synth runs on it and
+    // its state lives on it (host.cpp explains). The top sits 0xce0 past a
+    // 16 KiB boundary, where the fastest layout measured on the console had
+    // it; measure the smoke suite's audio_us there again (make hwbench) if
+    // run_player's locals or the synth change much.
+    alignas(16384) static unsigned char player_stack[256 * 1024];
+    constexpr size_t player_stack_size = sizeof(player_stack) - 16384 + 0xce0;
     kthread_attr_t attributes{};
-    attributes.stack_size = 256 * 1024;
+    attributes.stack_ptr = player_stack;
+    attributes.stack_size = player_stack_size;
     attributes.prio = PRIO_DEFAULT;
     attributes.label = "PICO-8 player";
     kthread_t* thread = thd_create_ex(&attributes, player_thread, nullptr);

@@ -16,7 +16,13 @@ namespace {
 pvr_ptr_t texture = nullptr;
 pvr_poly_hdr_t polygon;
 alignas(32) uint16_t pixels[128 * 128];
-alignas(32) int16_t samples[4096];
+// The SH-4 operand cache is 16 KiB and direct mapped, and the synth reads
+// its constants from literal pools in .text on every sample. Data that lands
+// on those pools' cache sets makes the mixer ~45% slower, and anything linked
+// after .text moves whenever KOS or the ROM disk changes size. So the data the
+// synth touches per sample sits at fixed offsets within 16 KiB: this buffer
+// and the player thread's stack (main.cpp), which also holds the Audio object.
+alignas(16384) int16_t samples[4096];
 // KOS rounds stream requests to 2048-byte sectors. A 4096-byte ring gives
 // 1024-sample refills instead of the old 2048-sample synthesis stalls.
 constexpr size_t audio_buffer_bytes = 4096;

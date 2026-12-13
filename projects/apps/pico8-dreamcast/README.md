@@ -163,9 +163,15 @@ Each is also commented where it lives in the code.
 - A stale cache line evicted over a DMA-filled maple receive buffer broke boot
   (`cont_cond_t` assertion) on some link layouts; fixed upstream in
   [KallistiOS#1576](https://github.com/KallistiOS/KallistiOS/pull/1576), in KOS from `d81aa3f`
-- Data placement moves audio mixer speed by up to 60%; the ROM disk is padded
-  to 16 KiB multiples (the operand cache size) so cart changes do not shift
-  everything linked after it (`Makefile`)
+- Data placement moves audio mixer speed by 45-60%: the synth reads constants
+  from `.text` on every sample, and data on the same sets of the 16 KiB
+  direct-mapped operand cache evicts them. The player thread's stack (which
+  holds the synth state) and the sample buffer sit at fixed 16 KiB offsets
+  (`main.cpp`, `host.cpp`), and the ROM disk is padded to 16 KiB multiples
+  (`Makefile`). On the console that holds six of the seven smoke carts within
+  ~5% across 4 KiB data shifts; `picolumia` still ran ~60% slower at one
+  shift, cause not found. A KOS update that moves `audio_us` in `make hwbench`
+  is probably this, not KOS
 - `-O2` beats `-O3` for the VM and rasterizers on the 8 KiB instruction cache;
   the audio files stay at `-O3` because their PCM hashes depend on code
   generation. No `-ffast-math`: fixed-point results must stay exact (`Makefile`)
