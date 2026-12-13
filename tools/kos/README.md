@@ -81,6 +81,14 @@ make -C "$KOS_BASE/kernel" clean all && make -C "$KOS_BASE/addons" clean all
 make -C "$KOS_PORTS/zlib" force-install        # and mbedtls, curl, stb_image
 ```
 
+The next move changes how ports install. KallistiOS from `88e9a589` needs
+the reworked kos-ports (`cb80771` on), and the pinned KOS can't use it, so
+both pins move together. Ports then build from the top of the tree (`make -C
+"$KOS_PORTS" zlib mbedtls curl stb_image`) and install into
+`$KOS_BASE/sysroot` in place of each port's `inst/`. The canary already builds
+that way; `.github/scripts/build-sdk-in-container.sh` handles both layouts
+and can lose the old one afterwards, as can the root README's setup steps.
+
 Compare `environ.sh` with the new `doc/environ.sh.sample` first: upstream
 moved `environ_base.sh` to `env/` and added `KOS_TOOLCHAIN` for `e7ab1a2`.
 Then set `KOS_COMMIT`, rebuild every project, and run the Flycast suites.

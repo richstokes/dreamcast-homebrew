@@ -35,6 +35,18 @@ make -C "$kos_base" -j"$jobs"
 
 # Dreamcast Browser, DCVMU, and PICO-8 Player use kos-ports dependencies. Building
 # them here also proves the checked-in compatibility patch still applies.
+if [ -f "$kos_ports/lib.mk" ]; then
+    # kos-ports after its build-system rework (cb80771, needs a KallistiOS
+    # from 88e9a589 on): one top-level Makefile with a recipe per port, which
+    # installs into KOS's sysroot. The KOS canary takes this path; the pinned
+    # SDK takes the other until the pins move.
+    make -C "$kos_ports" zlib mbedtls curl stb_image
+    for port in zlib mbedtls curl stb_image; do
+        rm -rf "$kos_ports/$port"/build-*
+    done
+    exit 0
+fi
+
 # The zlib port still uses plain HTTP. GitHub Actions has intermittently
 # received a small HTML response from that endpoint with a successful HTTP
 # status, which only fails later at kos-ports' distfile validation. The

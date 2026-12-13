@@ -14,11 +14,14 @@ diff --git a/mbedtls/files/mbedtls_config.h b/mbedtls/files/mbedtls_config.h
 diff --git a/stb_image/files/KOSMakefile.mk b/stb_image/files/KOSMakefile.mk
 --- a/stb_image/files/KOSMakefile.mk
 +++ b/stb_image/files/KOSMakefile.mk
-@@ -3,3 +3,7 @@ OBJS = stb_image.o
- KOS_CFLAGS += -Iinclude
- 
- include ${KOS_PORTS}/scripts/lib.mk
+@@ -1,2 +1,10 @@
+ TARGET = libstb_image.a
 +
 +# stb_image is C-compatible; compile it as C on toolchains built without G++.
++# The rule sits up here, where both the old and the reworked kos-ports have
++# the same lines, so clear the default goal it would otherwise become.
 +stb_image.o: stb_image.cpp
 +	$(KOS_CC) -x c $(KOS_CFLAGS) -c $< -o $@
++.DEFAULT_GOAL :=
++
+ OBJS = stb_image.o
