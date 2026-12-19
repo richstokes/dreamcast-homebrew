@@ -13,7 +13,7 @@
 set -eu
 
 SH4ZAM_URL="${SH4ZAM_URL:-https://github.com/gyrovorbis/sh4zam.git}"
-SH4ZAM_COMMIT="${SH4ZAM_COMMIT:-a17a33e8c823e76c2dd0b485cafeb45a7d0d2902}"   # v0.11.0 + 11
+SH4ZAM_COMMIT="${SH4ZAM_COMMIT:-95c1ef66f3971a919636b7c78cfd6ceae87afeeb}"   # v0.11.0 + 23
 
 if [ "$#" -eq 0 ]; then
     echo "usage: $0 <checkout-dir>..." >&2
