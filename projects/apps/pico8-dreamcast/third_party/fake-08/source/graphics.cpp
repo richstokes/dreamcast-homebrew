@@ -1771,8 +1771,10 @@ std::tuple<int, int> Graphics::drawCharacterFromBytes(
 	for (int relDestY = 0; relDestY < charHeight * hFactor; relDestY++) {
 		for(int relDestX = 0; relDestX < charWidth * wFactor; relDestX++) {
 			// Only read from font data if within the 8x8 limit
-			int fontRow = relDestY / hFactor;
-			int fontCol = relDestX / wFactor;
+			// The factors are 1 or 2, so shift: a divide is a library call on the
+			// SH-4, and it can share this loop's instruction cache lines.
+			int fontRow = relDestY >> (hFactor - 1);
+			int fontCol = relDestX >> (wFactor - 1);
 			if ((fontRow >= maxFontDataRows || fontCol >= maxFontDataRows)) {
 				continue;
 			}

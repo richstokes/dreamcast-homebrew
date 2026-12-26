@@ -172,6 +172,11 @@ Each is also commented where it lives in the code.
   ~5% across 4 KiB data shifts; `picolumia` still ran ~60% slower at one
   shift, cause not found. A KOS update that moves `audio_us` in `make hwbench`
   is probably this, not KOS
+- Integer divides by a variable are libgcc calls, and where the linker puts
+  `__udivsi3_i4i` decides whether it evicts the loop calling it from the
+  8 KiB instruction cache. Two per pixel in the text drawer cost NanoMan 45%
+  of its VM time after a KOS update moved libgcc by 288 bytes. They are shifts
+  now (`graphics.cpp`): avoid divides in per-pixel loops
 - `-O2` beats `-O3` for the VM and rasterizers on the 8 KiB instruction cache;
   the audio files stay at `-O3` because their PCM hashes depend on code
   generation. No `-ffast-math`: fixed-point results must stay exact (`Makefile`)
