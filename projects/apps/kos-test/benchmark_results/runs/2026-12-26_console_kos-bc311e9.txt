@@ -1,0 +1,147 @@
+KOS_Test results
+
+Date        2026-12-26 11:44
+Target      console (199.99 MHz)
+KOS         2.3.0 bc311e9 (local changes 9fa8d5e3)
+GCC         15.2.0
+KOS_Test    ec05bbb, built Dec 26 2026 10:57:45
+Loader      dcload-ip
+Video       VGA 640x480
+Hot-plug    none
+Summary     62 pass, 0 fail, 0 skip in 65.7 s
+
+Tests
+INFO  RAM allocate                   12.78 MB at 8c265600 of 16 MB
+PASS  RAM data bus                   walking 1s and 0s on 32 bits
+PASS  RAM address bus                23 address lines
+PASS  RAM 00/FF fill                 25.57 MB, 45 MB/s
+PASS  RAM checkerboard               25.57 MB, 45 MB/s
+PASS  RAM own address                25.57 MB, 43 MB/s
+PASS  RAM March C-                   127.89 MB, 114 MB/s
+PASS  RAM release                    13096 KB returned to heap
+INFO  VRAM area                      3.93 MB of 8 MB at a440c360
+PASS  VRAM patterns                  39.37 MB, 12 MB/s
+INFO  Sound RAM area                 1.81 MB of 2 MB at +030000
+PASS  Sound RAM patterns             18.12 MB, 3 MB/s
+PASS  malloc stress                  1453 blocks, 6150 KB, 62 ms
+PASS  Heap after free                0 bytes leaked
+PASS  memalign                       0 of 64 misaligned (32-256)
+PASS  realloc                        grow to 100000 and shrink keep the data
+PASS  calloc                         16 KB zeroed
+INFO  BIOS ROM CRC32                 89f2b1a1 (2 MB, 1102 ms)
+INFO  Flash ROM CRC32                b6d04909 (128 KB)
+PASS  BIOS present                   boot vector 4328e3ff
+PASS  Flash partitions               5 of 5 found (factory to block 2)
+PASS  RTC date                       2026-12-29 12:35:07
+PASS  RTC vs TMU                     one RTC second = 999 ms of TMU time
+PASS  Vertical blank                 59.940 Hz
+PASS  Timer monotonic                0 steps back in 100000 reads
+PASS  thd_sleep(50)                  57.3 ms
+PASS  CPU clock                      200.01 MHz (perf counter vs TMU)
+PASS  Drive status                   paused, CD-ROM XA
+PASS  TOC                            tracks 1-2, leadout FAD 11893
+PASS  Sector read                    16 sectors at FAD 11852, 4069 KB/s
+INFO  A0 Dreamcast C                 Controller, 50.0mA max
+INFO  A1 Visual Memo                 Clock, LCD, MemoryCard, 13.0mA max
+INFO  A2 Puru Puru P                 JumpPack, 160.0mA max
+INFO  B0 Dreamcast C                 Controller, 50.0mA max
+INFO  B1 Visual Memo                 Clock, LCD, MemoryCard, 13.0mA max
+INFO  B2 Puru Puru P                 JumpPack, 160.0mA max
+PASS  Maple devices                  6 found
+PASS  Integer ALU and shifts         46 checks
+PASS  Multiply, MAC, divide          47 checks
+PASS  General registers              520 checks
+PASS  Banked registers, GBR          17 checks
+PASS  Control registers              7 checks
+INFO  SR / VBR                       SR 40000000 VBR 8c0604b8 SPC 8c04241e
+PASS  FPU single and double          20 checks
+PASS  FPU register banks             16 checks
+INFO  FSRRA error                    worst 7.45e-08 relative
+INFO  FSCA error                     worst 3.73e-07 absolute
+PASS  FSRRA, FSCA, FIPR, FTRV        75 checks
+PASS  TRAPA #0x42                    handler ran 1 time(s), r0=600d
+PASS  Illegal instruction            0xfffd trapped 1 time(s), resumed
+PASS  Address error                  misaligned read trapped and resumed
+PASS  Operand cache copy-back        4 checks
+PASS  Self-modifying code            3 checks
+PASS  Store queues                   4 checks
+PASS  PVR DMA to VRAM                8 KB verified
+PASS  G2 DMA to sound RAM            8 KB verified
+PASS  pcm16 split                    512 frames, channels in place
+PASS  pcm16 split to sound RAM       512 frames, channels in place
+PASS  Maple DMA vs cache             0 of 60 reads hit (0 failed, 0 wrong data), 0 of 6 delays
+PASS  Mutex counter                  20000 of 20000 in 18 ms
+PASS  Atomic add (gUSA)              20000 of 20000
+PASS  thd_join values                4 of 4 threads returned theirs
+PASS  Thread-local storage           each thread kept its own
+PASS  Semaphore ping-pong            500 of 500 rounds, 13 us each
+PASS  Condition variable             consumer took 50 of 50
+PASS  pthreads                       create and join ok
+PASS  FPSCR in a new thread          0004306c (main 00040064), denormal 00000000 (main 00000000)
+PASS  C library                      717 checks
+PASS  Math library                   16 checks
+PASS  Data layout                    5 checks
+PASS  Romdisk data                   524288 bytes, CRC a9a64dfb (want a9a64dfb)
+PASS  Romdisk readdir                64 of 64 entries
+PASS  Ramdisk data                   524288 bytes read back, CRC matches
+PASS  GD-ROM reads                   41 sectors from FAD 11852, 0 errors
+PASS  Maple round trips              VMU A1, 0 errors
+PASS  Sound stream rate              44002 Hz from 23 callbacks (44100 wanted)
+INFO  3D scene                       2304 tris, CPU 1.41 ms, GPU 4.07 ms
+INFO  3D scene                       2304 tris, CPU 1.41 ms, GPU 4.07 ms
+INFO  3D scene                       2304 tris, CPU 1.41 ms, GPU 4.07 ms
+INFO  Baseline                       none: save one from the benchmarks menu
+
+Benchmarks (median of 3 passes, spread between passes)
+crc32               17.835 MB/s       +/-0.4%   CRC32 (table) [17.84,17.84,17.69]
+sieve                4.247 runs/s     +/-0.0%   Sieve to 1M [4.25,4.247,4.247]
+qsort               25.243 sorts/s    +/-0.0%   qsort 20k ints [25.24,25.25,25.24]
+snprintf            29.469 k calls/s  +/-0.0%   snprintf [29.47,29.47,29.47]
+fmadd              109.871 MFLOPS     +/-0.0%   Float multiply-add [109.9,109.9,109.9]
+fdiv                16.653 M/s        +/-0.0%   Float divide chain [16.65,16.65,16.65]
+fsqrt                4.626 M/s        +/-0.0%   Float sqrt chain [4.626,4.626,4.626]
+ftrv                 5.196 M verts/s  +/-0.0%   mat_transform (FTRV) [5.196,5.196,5.196]
+fipr                13.264 M/s        +/-0.0%   FIPR dot product [13.26,13.27,13.26]
+sinf                 0.991 M calls/s  +/-0.0%   libm sinf [0.9905,0.9904,0.9905]
+fsca                 9.315 M/s        +/-0.0%   FSCA sin/cos [9.311,9.315,9.315]
+dmadd               44.177 MFLOPS     +/-0.0%   Double multiply-add [44.16,44.18,44.18]
+memcpy              63.404 MB/s       +/-0.3%   memcpy RAM [63.02,63.42,63.4]
+memset             118.217 MB/s       +/-0.1%   memset RAM [118.2,118.2,118.1]
+memread            187.450 MB/s       +/-0.0%   Read RAM (sum) [187.5,187.4,187.5]
+sqcpy              181.159 MB/s       +/-1.7%   sq_cpy RAM [174.9,181.2,181.2]
+p2write             75.552 MB/s       +/-0.0%   Uncached write [75.55,75.55,75.55]
+vram_sq            214.638 MB/s       +/-0.0%   Texture load (SQ) [214.6,214.6,214.6]
+vram_dma           552.181 MB/s       +/-0.1%   Texture load (DMA) [551.9,552.2,552.8]
+aram_write           5.533 MB/s       +/-0.1%   Sound RAM write [5.533,5.528,5.535]
+aram_dma             5.500 MB/s       +/-0.0%   Sound RAM DMA [5.5,5.5,5.499]
+thd_switch         178.277 k/s        +/-0.0%   Thread switch [178.2,178.3,178.3]
+malloc             186.393 k pairs/s  +/-0.2%   malloc + free [187.3,186.4,186.4]
+mutex                1.343 M/s        +/-0.0%   Mutex lock/unlock [1.343,1.343,1.343]
+timer                1.660 M calls/s  +/-0.2%   timer_us_gettime64 [1.66,1.655,1.66]
+gpu_fill_op       1451.659 Mpix/s     +/-0.0%   GPU opaque overdraw [1452,1452,1452]
+gpu_fill_tr         87.388 Mpix/s     +/-0.0%   GPU blended fill [87.39,87.39,87.39]
+gpu_fill_tex        86.825 Mpix/s     +/-0.0%   GPU textured fill [86.82,86.83,86.83]
+gpu_tri_flat         1.770 M tris/s   +/-0.0%   GPU flat triangles [1.77,1.77,1.77]
+gpu_tri_tex          1.545 M tris/s   +/-0.0%   GPU textured tris [1.545,1.545,1.544]
+gpu_sprite           0.964 M/s        +/-0.0%   GPU sprites [0.9637,0.9636,0.9636]
+ta_prim              3.827 M verts/s  +/-0.0%   TA submit pvr_prim [3.827,3.827,3.827]
+ta_dr                7.479 M verts/s  +/-0.0%   TA submit direct [7.477,7.48,7.48]
+gpu_scene          245.522 fps        +/-0.0%   GPU 3D scene [245.5,245.6,245.5]
+vmu_block           19.966 ms         +/-0.0%   VMU block read (lower is better) [19.96,19.97,19.97]
+vmu_clock           19.965 ms         +/-0.0%   VMU clock read (lower is better) [19.97,19.97,19.97]
+vmu_dir            349.401 ms         +/-15.7%  VMU directory read (lower is better) [239.6,349.4,349.4]
+rom_read            68.597 MB/s       +/-0.1%   Romdisk read [68.6,68.46,68.6]
+rom_open            19.076 k/s        +/-0.2%   Romdisk open + close [19.08,19,19.08]
+rom_stat            25.775 k/s        +/-0.0%   Romdisk stat [25.78,25.78,25.79]
+rom_dir           6060.606 dirs/s     +/-0.3%   Romdisk directory (64) [6061,6061,6024]
+ram_write           61.965 MB/s       +/-1.0%   Ramdisk write [63.11,61.85,61.97]
+ram_read            62.774 MB/s       +/-1.0%   Ramdisk read [64,62.76,62.77]
+gd_read           1344.946 KB/s       +/-3.1%   GD-ROM sequential read [1319,1403,1345]
+gd_seek              6.240 ms         +/-2.5%   GD-ROM random read (lower is better) [6.553,6.24,6.24]
+memcpy16             3.921 M calls/s  +/-0.0%   memcpy 16 B [3.921,3.921,3.921]
+memcpy64             2.018 M calls/s  +/-0.0%   memcpy 64 B [2.019,2.018,2.018]
+memcpy256            0.684 M calls/s  +/-0.0%   memcpy 256 B [0.6839,0.6842,0.6843]
+memcpy64u            1.584 M calls/s  +/-0.1%   memcpy 64 B misaligned [1.586,1.584,1.584]
+memset64             2.628 M calls/s  +/-0.0%   memset 64 B [2.629,2.628,2.628]
+strlen64             1.800 M calls/s  +/-0.1%   strlen 63 chars [1.798,1.801,1.801]
+stream_cpu           0.794 %          +/-0.2%   Sound stream CPU (lower is better) [0.7967,0.793,0.7937]
