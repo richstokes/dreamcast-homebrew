@@ -10,10 +10,10 @@ permissions:
   contents: write
 
 env:
-  KOS_COMMIT: 60229d9c35f517681e386b44f8018f9d944f07aa
-  KOS_PORTS_COMMIT: 89f40cbef5c057d7d148013d24dcf9de805c9bed
+  KOS_COMMIT: bc311e9a9c470a6c61df24e86e1465867d629c6d
+  KOS_PORTS_COMMIT: eb864debbfdf44b0fbcc14fd2db07247b3bfb6df
   MKDCDISC_COMMIT: a663882c4ac0e2123c6229af6dd596cee7a66dc1
-  TOOLCHAIN_IMAGE: pcercuei/dreamcast-toolchain@sha256:62ed5653ac1c71c7323942dda3f32033db56a4830625187681f5329f623e6c9f
+  TOOLCHAIN_IMAGE: pcercuei/dreamcast-toolchain@sha256:ab330c5b1f6bc4ac02d66e2e24c3d7e58401a55f200049cb02c47d14e38f607d
 
 jobs:
   build:

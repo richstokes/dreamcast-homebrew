@@ -26,7 +26,7 @@ make -C "$KOS_PORTS" rebuild-mbedtls rebuild-curl rebuild-stb_image
 | `kos/kos-dhcp-fast-retry.patch` | A lost first DHCP DISCOVER was resent after 4 s, so bringing up the network took 7-12 s on the console; backs off from 1 s. Also keeps the REQUEST when a second OFFER arrives | Second OFFER: issue [#1573](https://github.com/KallistiOS/KallistiOS/issues/1573). The 1 s retry stays local (RFC 2131 says about 4 s). PR [#1564](https://github.com/KallistiOS/KallistiOS/pull/1564) fixes other DHCP bugs |
 | `kos/kos-maple-timeout-dequeue.patch` | A VMU (or SIP, Dreameye, reset) command that timed out left its frame on the maple queue, so the next use of that device asserted `!frame->queued` and the console aborted; a write timing out before its frame was sent counted as done | Not filed yet |
 | `kos/kos-ppp-lifecycle.patch` | `ppp_shutdown` left its receive thread running into the freed modem buffers, and `net_init` set up no sockets without an Ethernet adapter; a modem send could also spin forever. Every dial-up project needs it | Issues [#1570](https://github.com/KallistiOS/KallistiOS/issues/1570) (shutdown) and [#1571](https://github.com/KallistiOS/KallistiOS/issues/1571) (`net_init`); no PR yet |
-| `kos/kos-tcp-upload-window.patch` | Send-window bugs: a shrinking peer window wrapped unsigned maths, retransmits moved SND.NXT backwards, and pure window updates were dropped | Not filed: needs a standalone repro first |
+| `kos/kos-tcp-upload-window.patch` | Send-window bugs: retransmits moved SND.NXT backwards, pure window updates were dropped, and a full window still got a stray byte per `send` | Not filed: needs a standalone repro first. Upstream fixed the unsigned wrap and sends queued data when an ACK makes room (`52ef0ef0`) |
 | `kos-ports/kos-ports-kos23.patch` | mbedTLS had its platform entropy source disabled though KOS 2.3 has `/dev/urandom`; stb_image only built with G++, and unpacked with GNU `install` | Not filed |
 
 `projects/common/vmusave.h` still pads saves itself, from when `vmufs_write`
@@ -71,7 +71,7 @@ KOS_Test takes it as `make <target> KOS=<ref>` (`KOS_PATCHED=1` for
 ## Moving the pin
 
 CI builds against the KallistiOS commit in `.github/workflows/release.yml`
-(`KOS_COMMIT`), currently master `60229d9`. The weekly
+(`KOS_COMMIT`), currently master `bc311e9`. The weekly
 [KOS canary](../../.github/workflows/kos-canary.yml) builds every project
 against the newest master with these patches and fails when one has gone
 upstream (drop it), no longer applies, or a build breaks; its summary says
@@ -90,6 +90,19 @@ make -C "$KOS_PORTS" rebuild-zlib rebuild-mbedtls rebuild-curl rebuild-stb_image
 KOS and kos-ports move together: since KOS `88e9a589` and kos-ports `cb80771`
 the ports build from one top-level Makefile and install into
 `$KOS_BASE/sysroot`, and neither side works with the other's older layout.
+
+From `f4044a7d` KOS leaves `basename` and `dirname` to newlib, so curl stops
+linking (`undefined reference to basename`) with a compiler older than
+kos-chain's `4752d32f`. Same GCC, so rebuilding newlib alone is enough (about
+a minute, in `$KOS_BASE/utils/kos-chain` after moving the checkout):
+
+```sh
+rm -rf newlib-4.6.0.20260123                   # unpatched again from the tarball
+PATH="$KOS_CC_BASE/bin:$PATH" make -o build-gcc-pass1 build-newlib-only
+PATH="$KOS_CC_BASE/bin:$PATH" make -o build-newlib-only fixup-newlib
+```
+
+CI's `TOOLCHAIN_IMAGE` has to move with it.
 
 Compare `environ.sh` with the new `doc/environ.sh.sample` first: upstream
 moved `environ_base.sh` to `env/` and added `KOS_TOOLCHAIN` for `e7ab1a2`.

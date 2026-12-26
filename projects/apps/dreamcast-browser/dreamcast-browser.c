@@ -90,7 +90,7 @@ void current_view(browser_view_t *out) {
    rather than polling on a timer, so input is sampled and frames are
    presented once per display refresh with no scheduler-tick rounding. */
 static semaphore_t frame_signal;
-static int vblank_handle = -1;
+static vblhnd_t *vblank_handle;
 #ifdef BROWSER_PROFILE
 static volatile uint32_t prof_vblank_at;
 #endif
@@ -111,20 +111,20 @@ static void on_vblank(uint32_t code, void *data) {
 static void frame_clock_init(void) {
     sem_init(&frame_signal, 0);
     vblank_handle = vblank_handler_add(on_vblank, thd_get_current());
-    if(vblank_handle < 0)
+    if(!vblank_handle)
         printf("browser: no vblank handler; falling back to timed frames\n");
 }
 
 static void frame_clock_shutdown(void) {
-    if(vblank_handle >= 0) vblank_handler_remove(vblank_handle);
-    vblank_handle = -1;
+    if(vblank_handle) vblank_handler_remove(vblank_handle);
+    vblank_handle = NULL;
     sem_destroy(&frame_signal);
 }
 
 /* Blocks until the next vertical blank, coalescing any that passed while
    the loop was busy so a long page load is not followed by a burst. */
 static void wait_for_vblank(void) {
-    if(vblank_handle < 0) {
+    if(!vblank_handle) {
         vid_waitvbl();
         return;
     }

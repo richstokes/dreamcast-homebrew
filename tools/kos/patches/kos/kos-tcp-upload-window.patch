@@ -1,16 +1,19 @@
 --- a/kernel/net/net_tcp.c
 +++ b/kernel/net/net_tcp.c
-@@ -2244,6 +2244,9 @@
+@@ -2268,7 +2268,11 @@ static void tcp_send_data(struct tcp_sock *sock, int resend) {
      if(!resend) {
          seq = sock->data.snd.nxt;
          unacked = sock->data.snd.nxt - sock->data.snd.una;
-+        /* A shrinking peer window must not wrap unsigned subtraction. */
+-        wnd = wnd > unacked ? wnd - unacked : 0;
++        /* No room: wait for a window update or the retransmission timer
++           rather than sending a byte past the peer's window. */
 +        if(wnd <= unacked)
 +            return;
-         wnd -= unacked;
++        wnd -= unacked;
          head = sock->data.sndbuf_head;
      }
-@@ -2323,8 +2326,12 @@
+     else {
+@@ -2347,8 +2351,12 @@ static void tcp_send_data(struct tcp_sock *sock, int resend) {
      }
  
      sock->data.timer = timer_ms_gettime64();
@@ -25,7 +28,7 @@
  }
  
  #define ADDR_EQUAL(a1, a2) \
-@@ -2553,7 +2560,9 @@
+@@ -2579,7 +2587,9 @@ static int synsent_pkt(netif_t *src, const struct in6_addr *srca,
          }
  
          s->data.snd.mss = mss > 1460 ? 1460 : mss;
@@ -36,24 +39,33 @@
  
          if(gotack) {
              s->data.snd.una = ack;
-@@ -2761,12 +2770,6 @@
+@@ -2813,22 +2823,6 @@ static int process_pkt(netif_t *src, const struct in6_addr *srca,
+ 
          if(s->data.sndbuf_acked >= s->sndbuf_sz)
              s->data.sndbuf_acked -= s->sndbuf_sz;
- 
+-
 -        if(SEQ_LT(s->data.snd.wl1, seq) ||
 -                (s->data.snd.wl1 == seq && SEQ_LE(s->data.snd.wl2, ack))) {
 -            s->data.snd.wnd = ntohs(tcp->wnd);
 -            s->data.snd.wl1 = seq;
 -            s->data.snd.wl2 = ack;
 -        }
+-
+-        /* send() only sent what the window had room for. Send the rest now
+-           that there is room, rather than when the retransmission timer next
+-           fires. */
+-        if((s->state == TCP_STATE_ESTABLISHED ||
+-                s->state == TCP_STATE_CLOSE_WAIT) &&
+-                s->data.snd.nxt - s->data.snd.una < s->data.sndbuf_cur_sz &&
+-                s->data.snd.nxt - s->data.snd.una < s->data.snd.wnd)
+-            tcp_send_data(s, 0);
      }
      else if(SEQ_GT(ack, s->data.snd.nxt)) {
          /* This ACKs something we haven't sent, so try to correct the other side
-@@ -2774,6 +2777,20 @@
-         tcp_send_ack(s);
+@@ -2837,6 +2831,23 @@ static int process_pkt(netif_t *src, const struct in6_addr *srca,
          return 0;
      }
-+
+ 
 +    /* RFC 9293 3.10.7.4: a valid duplicate ACK can reopen the send window.
 +       Updating only when SND.UNA advances loses pure window updates. */
 +    if(SEQ_LE(s->data.snd.una, ack) && SEQ_LE(ack, s->data.snd.nxt) &&
@@ -64,9 +76,13 @@
 +        s->data.snd.wl2 = ack;
 +    }
 +
++    /* send() only sent what the window had room for. Send the rest now that
++       there is room, rather than when the retransmission timer next fires. */
 +    if((s->state == TCP_STATE_ESTABLISHED || s->state == TCP_STATE_CLOSE_WAIT) &&
-+       s->data.sndbuf_cur_sz > s->data.snd.nxt - s->data.snd.una)
++            s->data.snd.nxt - s->data.snd.una < s->data.sndbuf_cur_sz &&
++            s->data.snd.nxt - s->data.snd.una < s->data.snd.wnd)
 +        tcp_send_data(s, 0);
- 
++
      /* We need to do a bit more processing in certain states... */
      switch(s->state) {
+         case TCP_STATE_FIN_WAIT_1:
