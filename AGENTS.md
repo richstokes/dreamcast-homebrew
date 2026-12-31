@@ -49,13 +49,23 @@ origin and lists any worktree with uncommitted files or commits not on
 if anything has not reached `main`. Work another session is still doing will
 show up there too; leave that to its session rather than merging it.
 
+The exception is a big change: a new system, or anything that changes how a
+game looks or plays across the board. Commit it on the worktree branch, rebase
+it onto `origin/main`, say how to try it (`make run`, `make hw`) and push only
+once the user has tested it and said to push. Being told what to do first
+("tidy it first") is not a go-ahead to push.
+
+Before landing, strip throwaway test harnesses, toggles and launcher hooks,
+and squash the iteration into one commit.
+
 ## Real Dreamcast hardware
 
 `tools/dc-hw.sh` runs programs on the physical console (power through a
 Shelly smart plug, dcload-ip over the network). Ask the user in that turn
 whether the console is free before anything that powers, power-cycles,
 resets or uploads to it, and check `ps aux | grep dc-hw` for another session
-holding it. The plug is opt-in and remembered in `~/.cache/dc-hw`; if
+holding it. A brief that mentions hardware testing is not permission, and
+neither is a plug that reads off. The plug is opt-in and remembered in `~/.cache/dc-hw`; if
 `dc-hw.sh status` reports no plug, ask the user rather than running
 `--use-shelly` yourself.
 
@@ -200,7 +210,16 @@ caller's working directory.
 
 It is fine to run up to ten Flycast instances at once when that helps, for
 example to test several builds, tracks or online clients in parallel. Close
-only the instances you started, never the user's own.
+only the instances you started, never the user's own. Start them ~10 seconds
+apart, as several launched together can hang at boot.
+
+Every launch takes focus on macOS, so windows land on top of whatever the user
+is doing and their keystrokes can reach the guest. Say when a step will open
+Flycast, batch the launches and keep runs short. Do not take over the screen,
+mouse or keyboard to drive it; use self-test builds and serial logs, and leave
+interactive checks to the user. Do not attach a virtual Jump Pack
+(`input:device1.2=3`): Flycast passes rumble on to the Mac's trackpad. Check
+rumble from serial traces instead.
 
 Flycast titles its window after the loaded ELF or disc image, and capture
 scripts (for example `projects/games/dreamkarts/tools/capture.py`) pick the
@@ -233,7 +252,8 @@ Never pass `config:Dreamcast.VMUPath=<folder>` unless that folder already holds
 a `vmu_save_<slot>.bin` for every slot (A1 to D2; zero-filled 131072-byte files
 are formatted on load). Flycast otherwise moves the user's real card into the
 folder and deletes the original. `projects/dcvmu.com/client/tests/isolated_cards.py`
-creates the blank set.
+creates the blank set. Never run `make cardtest` against real cards; it writes
+junk files to them.
 
 Do not describe `DCNet=no` as bridged mode. Do not make persistent Flycast or
 macOS network changes when transient `-config` flags are sufficient.
@@ -250,6 +270,12 @@ macOS network changes when transient `-config` flags are sufficient.
 - Handle a missing controller and a missing network device, and print useful
   diagnostics: the Flycast serial console is the fastest way to diagnose a
   startup failure.
+- A thread that reads `/cd` must be stopped and joined before `main()` returns.
+  A GD-ROM read in flight at exit hangs the console on a black screen.
+- Keep user clip commands out of the `OP_MOD` and `TR_MOD` lists. They hang the
+  console but not Flycast, so test split screen on hardware.
+- Do not cut the quality of voice lines (ADPCM, lower sample rates) to save
+  AICA RAM. Stream them from main RAM with `projects/common/engine/voice.c`.
 - Keep the code portable to real hardware. Emulator-only behavior must be
   documented and isolated in launch tooling.
 
@@ -271,6 +297,14 @@ Flycast; project READMEs link to it rather than repeating those steps. Any
 target that touches the real console (`make hw`, `hwbench` and the like) links
 to its "Real hardware" section, since `tools/dc-hw.sh` needs dcload-ip and
 only switches power through a Shelly plug once `--use-shelly` names one.
+
+## Content
+
+- No swear words or slurs anywhere in the repo, including tests, word lists and
+  comments. Use made-up placeholders (BLORP, ZAP). Third-party licence text is
+  left alone.
+- Gameplay videos are straight cuts of game footage. Ask before adding captions,
+  title cards, logos or other overlays.
 
 ## Definition of done
 
